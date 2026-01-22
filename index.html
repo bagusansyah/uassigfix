@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="css/leaflet.css">
+    <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+    <link rel="stylesheet" href="css/qgis2web.css">
+    <link rel="stylesheet" href="css/fontawesome-all.min.css">
+    <link rel="stylesheet" href="css/leaflet-search.css">
+    <link rel="stylesheet" href="css/leaflet.photon.css">
+    <link rel="stylesheet" href="css/leaflet-measure.css">
+
+    <style>
+        /* --- 1. RESET & BASIC --- */
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0; padding: 0;
+            font-family: 'Poppins', sans-serif;
+            scroll-behavior: smooth;
+            background-color: #0f172a;
+            overflow-x: hidden;
+            width: 100%;
+        }
+
+        /* --- 2. BACKGROUND --- */
+        .bg-fixed {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: linear-gradient(rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95)), url('images/PetaTematikPersebaranTokodiKelurahanGadingKasri.jpg');
+            background-size: cover; background-position: center; background-repeat: no-repeat;
+        }
+
+        /* --- 3. NAVBAR --- */
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%; height: 70px;
+            background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 5%; z-index: 1000;
+        }
+        
+        .nav-logo {
+            display: flex; align-items: center; gap: 12px;
+            text-decoration: none; color: #fff; font-weight: 700; font-size: 1.2rem;
+            letter-spacing: 0.5px;
+        }
+        .nav-logo img { height: 40px; width: auto; filter: drop-shadow(0 0 5px rgba(255,255,255,0.2)); }
+        .nav-text { color: #4ade80; font-weight: 800; }
+
+        .nav-links { display: flex; gap: 30px; align-items: center; }
+        .nav-links a {
+            color: #cbd5e1; text-decoration: none; font-size: 0.9rem; font-weight: 500;
+            position: relative; transition: 0.3s;
+        }
+        .nav-links a:not(.nav-btn):hover { color: #4ade80; }
+        
+        .nav-btn {
+            padding: 8px 24px; background: #4ade80; color: #0f172a !important;
+            border-radius: 50px; font-weight: 600 !important; font-size: 0.9rem !important;
+            transition: 0.3s; box-shadow: 0 4px 15px rgba(74, 222, 128, 0.3);
+        }
+        .nav-btn:hover { background: #22c55e; transform: translateY(-2px); }
+
+        /* --- 4. HERO SECTION --- */
+        #landing-page {
+            position: relative; height: 100vh;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; padding: 80px 20px 20px;
+        }
+
+        .hero-container {
+            max-width: 850px;
+            display: flex; flex-direction: column; align-items: center; gap: 25px;
+        }
+
+        h1 {
+            font-size: 3rem; line-height: 1.2; font-weight: 800; margin: 0;
+            background: linear-gradient(to right, #4ade80, #3b82f6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        p.subtitle {
+            font-size: 1.1rem; color: #cbd5e1; line-height: 1.6; margin: 0;
+            max-width: 700px; font-weight: 300;
+        }
+
+        /* --- 5. AUTHOR BOX --- */
+        .author-badge {
+            display: flex; align-items: center; gap: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 8px 25px 8px 8px; border-radius: 50px;
+            backdrop-filter: blur(5px);
+            transition: transform 0.3s, border-color 0.3s;
+        }
+        .author-badge:hover {
+            transform: scale(1.02); border-color: #3b82f6; background: rgba(255, 255, 255, 0.1);
+        }
+
+        .bn-circle {
+            width: 45px; height: 45px;
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 1.2rem;
+            border: 2px solid rgba(255,255,255,0.8);
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.4);
+        }
+
+        .author-text { text-align: left; line-height: 1.2; }
+        .author-text .name { display: block; font-weight: 700; color: #fff; font-size: 1rem; }
+        .author-text .nim { display: block; font-size: 0.85rem; color: #4ade80; font-family: monospace; letter-spacing: 0.5px; }
+
+        /* --- 6. FEATURE BUTTONS --- */
+        .features-grid { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+        .feature-card {
+            background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(148, 163, 184, 0.2);
+            padding: 12px 20px; border-radius: 12px;
+            color: #e2e8f0; font-size: 0.95rem; font-weight: 500;
+            display: flex; align-items: center; gap: 10px;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .feature-card:hover {
+            background: rgba(30, 41, 59, 0.9); border-color: #4ade80; transform: translateY(-3px);
+        }
+
+        /* --- 7. MODALS & TABLE --- */
+        .modal {
+            display: none; position: fixed; z-index: 2000; left: 0; top: 0;
+            width: 100%; height: 100%; background-color: rgba(0,0,0,0.9);
+            justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-content {
+            background: #1e293b; border-radius: 15px;
+            max-width: 1000px; width: 100%; max-height: 90vh;
+            overflow-y: auto; position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);
+        }
+        .modal-header {
+            padding: 20px 30px; border-bottom: 1px solid #334155;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; background: #1e293b; z-index: 10;
+        }
+        .modal-header h2 { margin: 0; color: #4ade80; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
+        .close-btn { font-size: 2rem; color: #94a3b8; cursor: pointer; line-height: 1; }
+        .close-btn:hover { color: #ef4444; }
+        .modal-body { padding: 30px; }
+
+        /* Table Styles */
+        .styled-table { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+        .styled-table th { text-align: left; padding: 15px; color: #94a3b8; border-bottom: 2px solid #334155; font-weight: 600; }
+        .styled-table td { padding: 15px; border-bottom: 1px solid #334155; color: #f1f5f9; vertical-align: middle; }
+        .styled-table tr:hover { background-color: rgba(255,255,255,0.02); }
+        
+        .btn-contact {
+            padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; margin-right: 5px;
+        }
+        .btn-wa { background: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid #22c55e; }
+        .btn-wa:hover { background: #22c55e; color: #000; }
+        .btn-tel { background: rgba(234, 179, 8, 0.1); color: #facc15; border: 1px solid #eab308; }
+        .btn-tel:hover { background: #eab308; color: #000; }
+        .btn-maps { background: rgba(59, 130, 246, 0.1); color: #60a5fa; border: 1px solid #3b82f6; }
+        .btn-maps:hover { background: #3b82f6; color: #fff; }
+
+        /* --- 8. MAP SECTION --- */
+        #map-section { height: 100vh; width: 100%; background: #fff; border-top: 4px solid #4ade80; }
+        #map { width: 100%; height: 100%; }
+        #imgLayout { width: 100%; height: auto; border-radius: 8px; }
+        
+        .leaflet-popup-content-wrapper { font-family: 'Poppins', sans-serif; font-size: 13px; border-radius: 8px; }
+        .leaflet-container { background: #fff !important; }
+        
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            h1 { font-size: 2.2rem; }
+            .author-badge { width: 100%; justify-content: center; }
+        }
+    </style>
+    <title>WebGIS Gading Kasri</title>
+</head>
+
+<body>
+
+    <div class="bg-fixed"></div>
+
+    <nav class="navbar">
+        <a href="#landing-page" class="nav-logo">
+            <img src="images/logo asia.png" alt="Institut Asia">
+            <span class="nav-text">SIG Gading Kasri</span>
+        </a>
+        <div class="nav-links">
+            <a href="#landing-page">Beranda</a>
+            <a href="javascript:void(0)" onclick="openDataModal()">Data Toko</a>
+            <a href="javascript:void(0)" onclick="openLayoutModal()">Layout</a>
+            <a href="#map-section" class="nav-btn">Buka Peta</a>
+        </div>
+    </nav>
+
+    <section id="landing-page">
+        <div class="hero-container">
+            <div>
+                <h1>SISTEM INFORMASI GEOGRAFIS</h1>
+                <p class="subtitle">Pemetaan digital persebaran Toko, Fasilitas Umum, dan Infrastruktur<br>di Kelurahan Gading Kasri, Kecamatan Klojen, Kota Malang.</p>
+            </div>
+            <div class="author-badge">
+                <div class="bn-circle">BN</div>
+                <div class="author-text"><span class="name">Nama : Bagus Nadiansah</span> <span class="nim">NIM : 23201012</span> </div>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card" onclick="scrollToMap()"><i class="fas fa-map-marked-alt" style="color: #4ade80;"></i> Jelajahi Peta</div>
+                <div class="feature-card" onclick="openDataModal()"><i class="fas fa-table" style="color: #f472b6;"></i> Data Lengkap</div>
+                <div class="feature-card" onclick="openLayoutModal()"><i class="fas fa-image" style="color: #facc15;"></i> Layout Cetak</div>
+            </div>
+        </div>
+    </section>
+
+    <div id="dataModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-store-alt"></i> Data Toko Gading Kasri</h2>
+                <span class="close-btn" onclick="closeAllModals()">×</span>
+            </div>
+            <div class="modal-body">
+                <table class="styled-table">
+                    <thead>
+                        <tr>
+                            <th width="5%">No</th>
+                            <th width="25%">Nama Tempat</th>
+                            <th>Alamat</th>
+                            <th width="25%">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabel-body-data">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="layoutModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-map"></i> Layout Peta</h2>
+                <span class="close-btn" onclick="closeAllModals()">×</span>
+            </div>
+            <div class="modal-body">
+                <img id="imgLayout" src="images/PetaTematikPersebaranTokodiKelurahanGadingKasri.jpg" alt="Layout Peta Formal">
+            </div>
+        </div>
+    </div>
+
+    <section id="map-section">
+        <div id="map"></div>
+    </section>
+
+    <script src="js/qgis2web_expressions.js"></script>
+    <script src="js/leaflet.js"></script>
+    <script src="js/L.Control.Layers.Tree.min.js"></script>
+    <script src="js/leaflet.rotatedMarker.js"></script>
+    <script src="js/leaflet.pattern.js"></script>
+    <script src="js/leaflet-hash.js"></script>
+    <script src="js/Autolinker.min.js"></script>
+    <script src="js/rbush.min.js"></script>
+    <script src="js/labelgun.min.js"></script>
+    <script src="js/labels.js"></script>
+    <script src="js/leaflet.photon.js"></script>
+    <script src="js/leaflet-measure.js"></script>
+    <script src="js/leaflet-search.js"></script>
+    
+    <script src="data/PolygonBatasKelurahan_1.js"></script>
+    <script src="data/PolygonPemukiman_2.js"></script>
+    <script src="data/PolygonFasilitasUmum_3.js"></script>
+    <script src="data/AllBuild_4.js"></script>
+    <script src="data/JalanGang_5.js"></script>
+    <script src="data/JalanRaya_6.js"></script>
+    <script src="data/JalanDesa_7.js"></script>
+    <script src="data/JalanPerairan_8.js"></script>
+    <script src="data/Lokasi_9.js"></script>
+    <script src="data/ADMINISTRASI_LN_25K_10.js"></script>
+
+    <script>
+        /* ================================================================
+           PENGATURAN DATA TOKO (Edit bagian ini saja!)
+        ================================================================
+        */
+        const dataToko = [
+            // COPY DATA EXCEL/CSV ANDA, UBAH KE FORMAT INI:
+            { nama: "Belanja Keramik Gading Kasri", alamat: "Jl. Galunggung No.37", maps: "https://goo.gl/maps/x", telp: "081510082000" },
+            { nama: "Toko Sinar 2", alamat: "Jl. Galunggung No.48F", maps: "https://goo.gl/maps/x", telp: "087859111350" },
+            { nama: "Pia Cap Mangkok", alamat: "Jl. Galunggung No.51", maps: "https://goo.gl/maps/x", telp: "0341553995" },
+            { nama: "Toko Kusuma", alamat: "Jl. Bondowoso", maps: "https://goo.gl/maps/x", telp: "" },
+            { nama: "PT. Gading Murni", alamat: "Jl. Bondowoso No.43", maps: "https://goo.gl/maps/x", telp: "0341358348" },
+            { nama: "Toko Pak BARI", alamat: "Jalan Klampok Kasri 2", maps: "https://goo.gl/maps/x", telp: "" },
+            { nama: "Toko Sari Rejeki", alamat: "Jl. Klampok Kasri Gg 2D", maps: "https://goo.gl/maps/x", telp: "" },
+            { nama: "Toko Wins", alamat: "Jl. Klampok Kasri 2", maps: "https://goo.gl/maps/x", telp: "" },
+            { nama: "AT MART AL-KHAIBAR", alamat: "Jl. Bondowoso No.18", maps: "https://goo.gl/maps/x", telp: "" },
+            { nama: "Toko Ogan", alamat: "Jl. Bondowoso Dalam", maps: "https://goo.gl/maps/x", telp: "0341588752" },
+            // Tambahkan baris baru di sini dengan format { nama: "...", alamat: "...", maps: "...", telp: "..." },
+        ];
+
+        // Fungsi Render Tabel Otomatis
+        function renderTabelToko() {
+            const tbody = document.getElementById('tabel-body-data');
+            let html = "";
+            dataToko.forEach((item, index) => {
+                let tombol = `<a href="${item.maps}" target="_blank" class="btn-contact btn-maps"><i class="fas fa-map-marker-alt"></i> Maps</a>`;
+                
+                if (item.telp && item.telp !== "") {
+                    // Deteksi jika nomor HP (08...) ubah jadi link WA, jika telepon rumah (0341...) jadi link telpon biasa
+                    if (item.telp.startsWith("08")) {
+                         // Format WA (ganti 08 jadi 628)
+                        let waNum = item.telp.replace(/^0/, "62");
+                        tombol += ` <a href="https://wa.me/${waNum}" target="_blank" class="btn-contact btn-wa"><i class="fab fa-whatsapp"></i> WA</a>`;
+                    } else {
+                        tombol += ` <a href="tel:${item.telp}" class="btn-contact btn-tel"><i class="fas fa-phone"></i> Telp</a>`;
+                    }
+                }
+
+                html += `<tr>
+                    <td>${index + 1}</td>
+                    <td>${item.nama}</td>
+                    <td>${item.alamat}</td>
+                    <td>${tombol}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        // Jalankan saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', renderTabelToko);
+
+        // --- 1. UI LOGIC (Modal & Scroll) ---
+        function scrollToMap() { document.getElementById('map-section').scrollIntoView({ behavior: 'smooth' }); }
+        function openLayoutModal() { document.getElementById('layoutModal').style.display = "flex"; }
+        function openDataModal() { document.getElementById('dataModal').style.display = "flex"; }
+        function closeAllModals() { document.querySelectorAll('.modal').forEach(el => el.style.display = 'none'); }
+        window.onclick = function(event) { if (event.target.classList.contains('modal')) closeAllModals(); }
+
+        // --- 2. MAP LOGIC ---
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({ color: 'rgba(255, 255, 0, 1.00)' });
+            } else {
+              highlightLayer.setStyle({ fillColor: 'rgba(255, 255, 0, 1.00)', fillOpacity: 1 });
+            }
+        }
+
+        var map = L.map('map', { zoomControl:false, maxZoom:28, minZoom:1 }).fitBounds([[-7.978552371705299,112.60431861978718],[-7.9593867405730325,112.64067583825049]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('WebGIS Gading Kasri');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+
+        var layer_OpenStreetMap_0 = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { opacity: 1.0, minZoom: 1, maxZoom: 28 });
+        map.addLayer(layer_OpenStreetMap_0);
+
+        // --- LAYER SETUP ---
+        // Helper: Remove empty rows from popup
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div'); tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) { rows[i].parentNode.removeChild(rows[i]); }
+         }
+         return tempDiv.innerHTML;
+        }
+
+        // Layer 1: Batas Kelurahan
+        var layer_PolygonBatasKelurahan_1 = new L.geoJson(json_PolygonBatasKelurahan_1, {
+            style: { pane: 'overlayPane', opacity: 1, color: 'rgba(35,35,35,1.0)', weight: 1.0, fill: true, fillOpacity: 0.1, fillColor: 'rgba(33,60,81,1.0)', interactive: true },
+            onEachFeature: function(feature, layer) { layer.bindPopup("Batas Kelurahan Gading Kasri"); }
+        });
+        map.addLayer(layer_PolygonBatasKelurahan_1);
+
+        // Layer 2: Pemukiman
+        var layer_PolygonPemukiman_2 = new L.geoJson(json_PolygonPemukiman_2, {
+            style: { opacity: 1, color: 'rgba(35,35,35,1.0)', weight: 1.0, fill: true, fillOpacity: 1, fillColor: 'rgba(90,122,205,1.0)', interactive: true },
+            onEachFeature: function(feature, layer) { layer.bindPopup("Area Pemukiman"); }
+        });
+        map.addLayer(layer_PolygonPemukiman_2);
+
+        // Layer 3: Fasilitas Umum
+        var layer_PolygonFasilitasUmum_3 = new L.geoJson(json_PolygonFasilitasUmum_3, {
+            style: { opacity: 1, color: 'rgba(35,35,35,1.0)', weight: 1.0, fill: true, fillOpacity: 1, fillColor: 'rgba(183,72,75,1.0)', interactive: true },
+            onEachFeature: function(feature, layer) { layer.bindPopup(feature.properties['Nama'] || "Fasilitas Umum"); }
+        });
+        map.addLayer(layer_PolygonFasilitasUmum_3);
+
+        // Layer 4: All Build
+        var layer_AllBuild_4 = new L.geoJson(json_AllBuild_4, {
+            style: { opacity: 1, color: 'rgba(35,35,35,1.0)', weight: 1.0, fill: true, fillOpacity: 1, fillColor: 'rgba(221,174,211,1.0)', interactive: true },
+            onEachFeature: function(feature, layer) { layer.bindPopup("Bangunan Lain"); }
+        });
+        map.addLayer(layer_AllBuild_4);
+
+        // Layer 5-8: Jalan
+        var style_Jalan = { opacity: 1, weight: 1.5, interactive: true };
+        var layer_JalanGang_5 = new L.geoJson(json_JalanGang_5, { style: {color: 'rgba(145,82,45,1.0)', weight:1} }).addTo(map);
+        var layer_JalanRaya_6 = new L.geoJson(json_JalanRaya_6, { style: {color: 'rgba(225,89,137,1.0)', weight:3} }).addTo(map);
+        var layer_JalanDesa_7 = new L.geoJson(json_JalanDesa_7, { style: {color: 'rgba(196,60,57,1.0)', weight:2} }).addTo(map);
+        var layer_JalanPerairan_8 = new L.geoJson(json_JalanPerairan_8, { style: {color: 'rgba(133,182,111,1.0)', weight:2} }).addTo(map);
+
+        // Layer 9: Lokasi (Titik)
+        function pop_Lokasi_9(feature, layer) {
+            var popupContent = '<table>\
+                    <tr><th scope="row">Nama</th><td>' + (feature.properties['Nama'] || '-') + '</td></tr>\
+                    <tr><th scope="row">Alamat</th><td>' + (feature.properties['Alamat'] || '-') + '</td></tr>\
+                    <tr><th scope="row">Telp</th><td>' + (feature.properties['No. Telp'] || '-') + '</td></tr>\
+                </table>';
+            layer.bindPopup(popupContent, { maxHeight: 400 });
+        }
+        var layer_Lokasi_9 = new L.geoJson(json_Lokasi_9, { // Pastikan huruf besar 'L' di json_Lokasi_9
+            pointToLayer: function (feature, latlng) { 
+                return L.circleMarker(latlng, { radius: 6.0, opacity: 1, color: '#fff', weight: 2, fill: true, fillOpacity: 1, fillColor: '#e31a1c' }); 
+            },
+            onEachFeature: pop_Lokasi_9
+        });
+        map.addLayer(layer_Lokasi_9);
+
+        // Layer 10: Administrasi
+        var layer_ADMINISTRASI_LN_25K_10 = new L.geoJson(json_ADMINISTRASI_LN_25K_10, {
+            style: { opacity: 1, color: 'rgba(255,212,29,1.0)', weight: 3.0, dashArray: '10,5', interactive: false }
+        });
+        map.addLayer(layer_ADMINISTRASI_LN_25K_10);
+
+        // --- CONTROLS ---
+        L.control.zoom({ position: 'topleft' }).addTo(map);
+        
+        var customControl = L.Control.extend({
+            options: { position: 'topleft' },
+            onAdd: function (map) {
+                var container = L.DomUtil.create('div', 'leaflet-bar');
+                var homeBtn = L.DomUtil.create('a', 'custom-map-control', container);
+                homeBtn.innerHTML = '<i class="fas fa-home"></i>'; homeBtn.href = "javascript:void(0)"; 
+                homeBtn.onclick = function(){ document.getElementById('landing-page').scrollIntoView({behavior: 'smooth'}); };
+                return container;
+            }
+        });
+        map.addControl(new customControl());
+        
+        var measureControl = new L.Control.Measure({ position: 'topleft', primaryLengthUnit: 'meters', secondaryLengthUnit: 'kilometers' });
+        measureControl.addTo(map);
+        L.control.scale({ imperial: false, metric: true, position: 'bottomleft' }).addTo(map);
+
+        var searchControl = new L.Control.Search({ layer: layer_Lokasi_9, propertyName: 'Nama', marker: false, moveToLocation: function(latlng, title, map) { map.setView(latlng, 18); } });
+        searchControl.on('search:locationfound', function(e) { if(e.layer._popup) e.layer.openPopup(); e.layer.setStyle({fillColor: '#3f0', color: '#000'}); }).on('search:collapsed', function(e) { layer_Lokasi_9.eachLayer(function(layer){ layer_Lokasi_9.resetStyle(layer); }); });
+        map.addControl(searchControl);
+
+        // --- LEGENDA (Fixed Path) ---
+        var baseMaps = { "OpenStreetMap": layer_OpenStreetMap_0 };
+        var overlayMaps = {
+            '<img src="legend/Lokasi_9.png" style="height:15px; width:15px;" /> Lokasi Toko': layer_Lokasi_9,
+            '<img src="legend/JalanRaya_6.png" style="height:15px; width:15px;" /> Jalan Raya': layer_JalanRaya_6,
+            '<img src="legend/JalanDesa_7.png" style="height:15px; width:15px;" /> Jalan Desa': layer_JalanDesa_7,
+            '<img src="legend/PolygonFasilitasUmum_3.png" style="height:15px; width:15px;" /> Fasilitas Umum': layer_PolygonFasilitasUmum_3,
+            '<img src="legend/PolygonPemukiman_2.png" style="height:15px; width:15px;" /> Pemukiman': layer_PolygonPemukiman_2,
+            '<img src="legend/AllBuild_4.png" style="height:15px; width:15px;" /> Bangunan Lain': layer_AllBuild_4,
+            '<img src="legend/PolygonBatasKelurahan_1.png" style="height:15px; width:15px;" /> Batas Kelurahan': layer_PolygonBatasKelurahan_1
+        };
+        L.control.layers(baseMaps, overlayMaps, {collapsed: true}).addTo(map);
+    </script>
+</body>
+</html>
